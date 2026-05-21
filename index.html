@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Перевёрнутое сердце или Розы | Любовь навсегда</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #0a0a1a;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+        }
+
+        .choice-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a1025 0%, #05000a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            flex-direction: column;
+            backdrop-filter: blur(4px);
+            transition: opacity 1.5s ease;
+            opacity: 1;
+        }
+
+        .choice-container {
+            text-align: center;
+            animation: fadeInScale 0.8s ease-out;
+        }
+
+        .question {
+            font-size: clamp(28px, 7vw, 58px);
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffb7c5, #ff8c9e, #ffd1ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 50px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 80, 120, 0.5);
+        }
+
+        .choice-buttons {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+
+        .choice-btn {
+            background: rgba(20, 10, 35, 0.7);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 100, 150, 0.7);
+            border-radius: 60px;
+            padding: 14px 42px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff0f5;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 0 15px rgba(255, 80, 120, 0.3);
+        }
+
+        .choice-btn span {
+            font-size: 32px;
+        }
+
+        .choice-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 80, 120, 0.4);
+            border-color: #ff99bb;
+            box-shadow: 0 0 30px rgba(255, 80, 120, 0.7);
+        }
+
+        .small-note {
+            color: rgba(255, 200, 220, 0.6);
+            font-size: 14px;
+            margin-top: 30px;
+            letter-spacing: 1px;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1.8s ease;
+            z-index: 10;
+        }
+
+        .canvas-visible {
+            opacity: 1;
+        }
+
+        .signature {
+            position: fixed;
+            bottom: 18px;
+            right: 22px;
+            color: rgba(255, 220, 240, 0.55);
+            font-size: 12px;
+            z-index: 30;
+            pointer-events: none;
+            font-family: monospace;
+            opacity: 0;
+            transition: opacity 2s ease;
+            letter-spacing: 1px;
+        }
+
+        .signature.show {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="choice-screen" id="choiceScreen">
+        <div class="choice-container">
+            <div class="question">✨ Что подарить твоему сердцу? ✨</div>
+            <div class="choice-buttons">
+                <div class="choice-btn" id="chooseHeart">
+                    <span>❤️🔄</span> ПЕРЕВЁРНУТОЕ СЕРДЦЕ
+                </div>
+                <div class="choice-btn" id="chooseRose">
+                    <span>🌹</span> БУКЕТ РОЗ
+                </div>
+            </div>
+            <div class="small-note">нажми, и я подарю тебе чудо ❤️🌹</div>
+        </div>
+    </div>
+
+    <canvas id="mainCanvas" width="1400" height="600"></canvas>
+    <div class="signature" id="signature">✨ для тебя с любовью ✨</div>
+
+    <script>
+        (function() {
+            const choiceScreen = document.getElementById('choiceScreen');
+            const canvas = document.getElementById('mainCanvas');
+            const signature = document.getElementById('signature');
+            const ctx = canvas.getContext('2d');
+            
+            let animationId = null;
+            let isStarted = false;
+            let time = 0;
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+            });
+            resizeCanvas();
+            
+            function stopAnimation() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+            }
+            
+            function startVisualization(type) {
+                if (isStarted) return;
+                isStarted = true;
+                
+                choiceScreen.style.opacity = '0';
+                setTimeout(() => {
+                    choiceScreen.style.display = 'none';
+                }, 1500);
+                
+                canvas.classList.add('canvas-visible');
+                setTimeout(() => {
+                    signature.classList.add('show');
+                }, 800);
+                
+                stopAnimation();
+                time = 0;
+                
+                if (type === 'heart') {
+                    animateFlippedHeart();
+                } else if (type === 'rose') {
+                    animateRoses();
+                }
+            }
+            
+            // ======================== ПЕРЕВЁРНУТОЕ СЕРДЦЕ (вверх ногами) ========================
+            function animateFlippedHeart() {
+                let lastTime = performance.now() / 1000;
+                let animTime = 0;
+                
+                function drawFlippedHeart() {
+                    const now = performance.now() / 1000;
+                    let dt = Math.min(0.033, now - lastTime);
+                    if (dt < 0) dt = 0.016;
+                    lastTime = now;
+                    animTime += dt * 0.9;
+                    time = animTime;
+                    
+                    const w = canvas.width;
+                    const h = canvas.height;
+                    const centerX = w / 2;
+                    const centerY = h / 2;
+                    
+                    ctx.fillStyle = '#0a0515';
+                    ctx.fillRect(0, 0, w, h);
+                    
+                    const heartbeatScale = 0.85 + 0.12 * Math.pow(Math.sin(animTime * 5.5), 2);
+                    const pulseGlow = 0.6 + 0.4 * Math.sin(animTime * 5);
+                    const breath = 0.85 + 0.15 * Math.sin(animTime * 1.2);
+                    const brightness = Math.min(1.2, (0.7 + 0.3 * Math.sin(animTime * 4.5)) * breath);
+                    
+                    ctx.shadowBlur = 40;
+                    ctx.shadowColor = `rgba(255, 60, 100, ${0.5 + pulseGlow * 0.3})`;
+                    
+                    const heartSize = Math.min(w, h) * 0.22 * heartbeatScale;
+                    
+                    ctx.save();
+                    ctx.translate(centerX, centerY + heartSize * 0.05); // Сдвиг вниз для перевёрнутого
+                    ctx.scale(1, -0.95); // Отражаем по вертикали — сердце вверх ногами!
+                    
+                    ctx.beginPath();
+                    for (let tAngle = 0; tAngle <= Math.PI * 2; tAngle += 0.05) {
+                        const xHeart = 16 * Math.pow(Math.sin(tAngle), 3);
+                        const yHeart = 13 * Math.cos(tAngle) - 5 * Math.cos(2*tAngle) - 2 * Math.cos(3*tAngle) - Math.cos(4*tAngle);
+                        const px = xHeart * heartSize * 0.035;
+                        const py = yHeart * heartSize * 0.035;
+                        if (tAngle === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    
+                    const grad = ctx.createLinearGradient(-heartSize*0.3, -heartSize*0.3, heartSize*0.4, heartSize*0.4);
+                    grad.addColorStop(0, `rgba(255, 50, 90, 0.9)`);
+                    grad.addColorStop(0.6, `rgba(255, 80, 130, 0.95)`);
+                    grad.addColorStop(1, `rgba(200, 30, 80, 0.85)`);
+                    
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    
+                    // Блик
+                    ctx.beginPath();
+                    ctx.ellipse(-heartSize*0.08, -heartSize*0.1, heartSize*0.1, heartSize*0.08, 0, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(255, 200, 210, ${0.4 + pulseGlow * 0.2})`;
+                    ctx.fill();
+                    
+                    ctx.restore();
+                    
+                    // Искры вокруг перевёрнутого сердца
+                    for (let i = 0; i < 28; i++) {
+                        const angle = animTime * 2.5 + i * 0.52;
+                        const rad = heartSize * 0.5 + Math.sin(animTime * 4 + i) * 6;
+                        const xSpark = centerX + Math.cos(angle) * rad;
+                        const ySpark = centerY + heartSize * 0.1 + Math.sin(angle * 1.3) * rad * 0.7;
+                        const sparkSize = 2 + Math.sin(animTime * 15 + i) * 1.5;
+                        const sparkAlpha = 0.5 + 0.4 * Math.sin(animTime * 12 + i);
+                        ctx.beginPath();
+                        ctx.arc(xSpark, ySpark, sparkSize, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 100, 150, ${sparkAlpha * 0.7})`;
+                        ctx.fill();
+                    }
+                    
+                    ctx.font = `bold ${Math.min(w, h) * 0.045}px "Segoe UI", "Poppins"`;
+                    ctx.textAlign = "center";
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = `rgba(255, 50, 100, 0.6)`;
+                    ctx.fillStyle = `rgba(255, 220, 240, ${0.8 + pulseGlow * 0.2})`;
+                    ctx.fillText("❤️ I LOVE YOU ❤️", centerX, centerY + heartSize * 0.65);
+                    
+                    ctx.font = `${Math.min(w, h) * 0.025}px "Segoe UI"`;
+                    ctx.fillStyle = `rgba(255, 180, 200, ${0.6 + pulseGlow * 0.2})`;
+                    ctx.fillText("даже перевёрнутое сердце любит тебя", centerX, centerY + heartSize * 0.85);
+                    
+                    ctx.shadowBlur = 0;
+                    
+                    animationId = requestAnimationFrame(drawFlippedHeart);
+                }
+                
+                drawFlippedHeart();
+            }
+            
+            // ======================== БУКЕТ РОЗ (классический, чёткий) ========================
+            function animateRoses() {
+                let lastTime = performance.now() / 1000;
+                let animTime = 0;
+                
+                function drawRose(x, y, size, rotation, brightness, timeOffset) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(rotation);
+                    ctx.scale(size, size);
+                    
+                    const localTime = animTime + timeOffset;
+                    
+                    // Внешние лепестки
+                    for (let p = 0; p < 5; p++) {
+                        const angle = (p / 5) * Math.PI * 2 + localTime * 0.3;
+                        const px = Math.cos(angle) * 0.55;
+                        const py = Math.sin(angle) * 0.5;
+                        ctx.beginPath();
+                        ctx.ellipse(px, py, 0.48, 0.52, angle, 0, Math.PI * 2);
+                        const redVal = 210 + 35 * Math.sin(localTime * 2 + p);
+                        ctx.fillStyle = `rgba(${redVal}, 45, 75, ${0.85 * brightness})`;
+                        ctx.fill();
+                        ctx.strokeStyle = `rgba(180, 30, 60, 0.3)`;
+                        ctx.lineWidth = 0.02;
+                        ctx.stroke();
+                    }
+                    
+                    // Средние лепестки
+                    for (let p = 0; p < 5; p++) {
+                        const angle = (p / 5) * Math.PI * 2 + localTime * 0.5 + 0.5;
+                        const px = Math.cos(angle) * 0.32;
+                        const py = Math.sin(angle) * 0.3;
+                        ctx.beginPath();
+                        ctx.ellipse(px, py, 0.35, 0.38, angle, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(230, 55, 85, ${0.9 * brightness})`;
+                        ctx.fill();
+                    }
+                    
+                    // Внутренние лепестки
+                    for (let p = 0; p < 5; p++) {
+                        const angle = (p / 5) * Math.PI * 2 + localTime * 0.7 + 1.0;
+                        const px = Math.cos(angle) * 0.18;
+                        const py = Math.sin(angle) * 0.17;
+                        ctx.beginPath();
+                        ctx.ellipse(px, py, 0.22, 0.24, angle, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(245, 70, 95, ${0.95 * brightness})`;
+                        ctx.fill();
+                    }
+                    
+                    // Сердцевина
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 0.13, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(210, 50, 40, ${brightness})`;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 0.07, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 180, 80, ${brightness * 0.9})`;
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+                
+                function drawLeaf(x, y, angle, size, brightness) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(angle);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, size * 0.7, size * 0.32, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(35, 130, 45, ${0.7 * brightness})`;
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(size * 0.6, -size * 0.08);
+                    ctx.lineTo(size * 0.5, size * 0.08);
+                    ctx.fill();
+                    ctx.restore();
+                }
+                
+                function drawStem(x1, y1, x2, y2, brightness) {
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = `rgba(25, 90, 35, ${0.8 * brightness})`;
+                    ctx.stroke();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = `rgba(15, 70, 25, ${0.6 * brightness})`;
+                    ctx.stroke();
+                }
+                
+                function drawSmallHeart(x, y, size, brightness) {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.beginPath();
+                    for (let t = 0; t <= Math.PI * 2; t += 0.1) {
+                        const xh = 16 * Math.pow(Math.sin(t), 3);
+                        const yh = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                        const px = xh * size * 0.025;
+                        const py = yh * size * 0.025;
+                        if (t === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = `rgba(255, 100, 140, ${0.3 * brightness})`;
+                    ctx.fill();
+                    ctx.restore();
+                }
+                
+                function drawFrame() {
+                    const now = performance.now() / 1000;
+                    let dt = Math.min(0.033, now - lastTime);
+                    if (dt < 0) dt = 0.016;
+                    lastTime = now;
+                    animTime += dt * 0.85;
+                    time = animTime;
+                    
+                    const w = canvas.width;
+                    const h = canvas.height;
+                    const centerX = w / 2;
+                    const centerY = h / 2;
+                    
+                    ctx.fillStyle = '#0a0515';
+                    ctx.fillRect(0, 0, w, h);
+                    
+                    // Звёздочки
+                    for (let i = 0; i < 120; i++) {
+                        const starX = (i * 173) % w;
+                        const starY = (i * 271) % h;
+                        const twinkle = 0.3 + 0.3 * Math.sin(animTime * 1.3 + i);
+                        ctx.fillStyle = `rgba(255, 220, 200, ${twinkle * 0.4})`;
+                        ctx.fillRect(starX, starY, 1.5, 1.5);
+                    }
+                    
+                    const baseBright = 0.85 + 0.2 * Math.sin(animTime * 1.2);
+                    
+                    // Стебли
+                    drawStem(centerX - 35, centerY + 55, centerX - 45, centerY - 35, baseBright);
+                    drawStem(centerX + 35, centerY + 55, centerX + 45, centerY - 35, baseBright);
+                    drawStem(centerX, centerY + 65, centerX, centerY - 25, baseBright);
+                    drawStem(centerX - 70, centerY + 45, centerX - 58, centerY - 5, baseBright);
+                    drawStem(centerX + 70, centerY + 45, centerX + 58, centerY - 5, baseBright);
+                    drawStem(centerX - 20, centerY + 60, centerX - 25, centerY - 50, baseBright);
+                    drawStem(centerX + 20, centerY + 60, centerX + 25, centerY - 50, baseBright);
+                    
+                    // Листочки
+                    drawLeaf(centerX - 43, centerY + 8, -0.6, 18, baseBright);
+                    drawLeaf(centerX + 43, centerY + 8, 0.6, 18, baseBright);
+                    drawLeaf(centerX, centerY + 12, 0, 20, baseBright);
+                    drawLeaf(centerX - 65, centerY - 2, -0.8, 16, baseBright);
+                    drawLeaf(centerX + 65, centerY - 2, 0.8, 16, baseBright);
+                    drawLeaf(centerX - 28, centerY - 30, -0.4, 14, baseBright);
+                    drawLeaf(centerX + 28, centerY - 30, 0.4, 14, baseBright);
+                    
+                    // Маленькое сердечко в центре букета
+                    drawSmallHeart(centerX, centerY - 28, 40, baseBright);
+                    
+                    // Розы - 11 штук
+                    const roseList = [
+                        { x: centerX, y: centerY - 60, size: 0.95, rot: 0.15, off: 0.0 },
+                        { x: centerX - 50, y: centerY - 42, size: 0.85, rot: -0.25, off: 1.2 },
+                        { x: centerX + 50, y: centerY - 42, size: 0.85, rot: 0.25, off: 1.5 },
+                        { x: centerX - 28, y: centerY - 18, size: 0.88, rot: -0.1, off: 2.1 },
+                        { x: centerX + 28, y: centerY - 18, size: 0.88, rot: 0.1, off: 2.4 },
+                        { x: centerX - 80, y: centerY - 12, size: 0.78, rot: -0.45, off: 3.0 },
+                        { x: centerX + 80, y: centerY - 12, size: 0.78, rot: 0.45, off: 3.3 },
+                        { x: centerX - 15, y: centerY - 72, size: 0.75, rot: 0.2, off: 3.8 },
+                        { x: centerX + 15, y: centerY - 72, size: 0.75, rot: -0.2, off: 4.1 },
+                        { x: centerX - 42, y: centerY - 58, size: 0.8, rot: -0.35, off: 4.6 },
+                        { x: centerX + 42, y: centerY - 58, size: 0.8, rot: 0.35, off: 4.9 }
+                    ];
+                    
+                    for (let i = 0; i < roseList.length; i++) {
+                        const r = roseList[i];
+                        const roseBright = baseBright * (0.85 + 0.2 * Math.sin(animTime * 2.2 + i));
+                        drawRose(r.x, r.y, r.size, r.rot, roseBright, r.off);
+                    }
+                    
+                    // Летающие лепестки
+                    for (let i = 0; i < 40; i++) {
+                        const angle = animTime * 1.1 + i * 0.55;
+                        const rad = 150 + Math.sin(animTime * 1.8 + i) * 30;
+                        const petalX = centerX + Math.cos(angle) * rad;
+                        const petalY = centerY - 35 + Math.sin(angle * 1.5) * rad * 0.65;
+                        const petalW = 6 + Math.sin(animTime * 10 + i) * 2;
+                        const petalH = 4 + Math.cos(animTime * 9 + i) * 1.5;
+                        const alpha = 0.5 + 0.3 * Math.sin(animTime * 7 + i);
+                        const rotateAngle = angle * 0.8;
+                        
+                        ctx.save();
+                        ctx.translate(petalX, petalY);
+                        ctx.rotate(rotateAngle);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, petalW, petalH, 0, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(230, 70, 110, ${alpha * 0.8})`;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    
+                    // Текст
+                    ctx.font = `bold ${Math.min(w, h) * 0.045}px "Segoe UI", "Poppins"`;
+                    ctx.textAlign = "center";
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = `rgba(200, 60, 100, 0.5)`;
+                    ctx.fillStyle = `rgba(255, 210, 230, ${0.9 + 0.2 * Math.sin(animTime * 1.6)})`;
+                    ctx.fillText("🌹 Я ТЕБЯ ЛЮБЛЮ 🌹", centerX, centerY + 105);
+                    
+                    ctx.font = `${Math.min(w, h) * 0.028}px "Segoe UI"`;
+                    ctx.fillStyle = `rgba(255, 180, 200, ${0.7 + 0.2 * Math.sin(animTime * 1.4)})`;
+                    ctx.fillText("эти розы для тебя", centerX, centerY + 145);
+                    
+                    ctx.shadowBlur = 0;
+                    
+                    animationId = requestAnimationFrame(drawFrame);
+                }
+                
+                drawFrame();
+            }
+            
+            document.getElementById('chooseHeart').addEventListener('click', () => startVisualization('heart'));
+            document.getElementById('chooseRose').addEventListener('click', () => startVisualization('rose'));
+        })();
+    </script>
+</body>
+</html>
